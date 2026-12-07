@@ -1,4 +1,4 @@
-# 🩻 MedData Analytics
+#  MedData Analytics
 
 **An end-to-end Big Data pipeline for radiology image–caption data (ROCOv2).**
 HDFS (storage) → PySpark (ETL + analytics) → MongoDB (serving) → Streamlit (interactive dashboard).
