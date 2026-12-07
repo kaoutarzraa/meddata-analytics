@@ -1,0 +1,43 @@
+# HDFS (1 NameNode + 2 DataNodes) + MongoDB + a Spark/Python runner on one network.
+# See README, "Quick start B - cluster mode".
+services:
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: namenode
+    environment: [CLUSTER_NAME=meddata]
+    env_file: [hadoop.env]
+    ports: ["9870:9870", "9000:9000"]
+    volumes: [namenode:/hadoop/dfs/name, ./:/project]
+  datanode1:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: datanode1
+    env_file: [hadoop.env]
+    environment: [SERVICE_PRECONDITION=namenode:9870]
+    volumes: [datanode1:/hadoop/dfs/data]
+    depends_on: [namenode]
+  datanode2:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: datanode2
+    env_file: [hadoop.env]
+    environment: [SERVICE_PRECONDITION=namenode:9870]
+    volumes: [datanode2:/hadoop/dfs/data]
+    depends_on: [namenode]
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    ports: ["27017:27017"]
+    volumes: [mongo:/data/db]
+  spark:
+    image: apache/spark:3.5.3-python3
+    container_name: spark
+    user: root
+    working_dir: /project
+    command: bash -c "pip install -q pymongo pandas pyarrow pillow && tail -f /dev/null"
+    environment:
+      - MEDDATA_BASE=hdfs://namenode:9000/meddata
+      - MONGO_URI=mongodb://mongo:27017
+      - PYTHONPATH=/project/etl
+      - SPARK_SUBMIT=/opt/spark/bin/spark-submit
+    volumes: ["./:/project"]
+    depends_on: [namenode, mongo]
+volumes: {namenode: {}, datanode1: {}, datanode2: {}, mongo: {}}
